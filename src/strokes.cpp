@@ -68,4 +68,13 @@ void clear() {
 
 int count() { return strokeCount; }
 
+const Point* strokePoints(int i, int& outLen) {
+  if (!ready || i < 0 || i >= strokeCount) {
+    outLen = 0;
+    return nullptr;
+  }
+  outLen = strokeLen[i];
+  return pool + strokeStart[i];
+}
+
 }  // namespace strokes

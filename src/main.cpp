@@ -163,7 +163,53 @@ void setup() {
   Serial.println("[main] Ready. Draw right of the toolbar; tap Clear/Undo on the left.");
 }
 
+// Serialize the captured strokes to JSON (the export contract with the homelab)
+// and print to serial. Triggered by typing "dump" in the serial monitor.
+static void dumpStrokesJson() {
+  String json;
+  json.reserve(4096);
+  json += "{\"device\":\"t5-notepad\",\"page\":1,\"strokes\":[";
+  int n = strokes::count();
+  for (int s = 0; s < n; s++) {
+    int len = 0;
+    const strokes::Point* pts = strokes::strokePoints(s, len);
+    if (!pts) continue;
+    if (s > 0) json += ',';
+    json += '[';
+    for (int p = 0; p < len; p++) {
+      if (p > 0) json += ',';
+      json += '[';
+      json += pts[p].x;
+      json += ',';
+      json += pts[p].y;
+      json += ']';
+    }
+    json += ']';
+  }
+  json += "]}";
+  Serial.printf("[dump] %d strokes:\n", n);
+  Serial.println(json);
+}
+
 void loop() {
+  // Serial command: type "dump" + Enter in the monitor to print the captured
+  // strokes as JSON (verify capture before networking is wired up).
+  static String serialBuf;
+  while (Serial.available()) {
+    char c = (char)Serial.read();
+    if (c == '\n') {
+      serialBuf.trim();
+      if (serialBuf == "dump") {
+        dumpStrokesJson();
+      } else if (serialBuf.length() > 0) {
+        Serial.printf("[cmd] unknown command: \"%s\" (try: dump)\n", serialBuf.c_str());
+      }
+      serialBuf = "";
+    } else if (c != '\r') {
+      serialBuf += c;
+    }
+  }
+
   int16_t x, y;
   if (touch_input::poll(x, y)) {
     lastTouchMs = millis();
