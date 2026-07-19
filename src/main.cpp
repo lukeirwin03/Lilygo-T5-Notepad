@@ -6,10 +6,14 @@
 #include "undo_stack.h"
 #include "ui.h"
 #include "strokes.h"
+#include "templates.h"
 
 // The one and only brush instance. Color and thickness come from config.h
 // so they're easy to tune without digging through the code.
 static Brush brush(config::BRUSH_COLOR_DEFAULT, config::BRUSH_THICKNESS_DEFAULT);
+
+// The current note's template (forms + export type). Cycled by the New button.
+static templates::Type currentType = templates::NOTE;
 
 // --- Self-test pattern (diagnostics) ----------------------------------------
 // Draws a known, asymmetric pattern into the framebuffer so we can compare how
@@ -97,6 +101,7 @@ static void drawChrome() {
   uint8_t* fb = display_mgr::framebuffer();
   memset(fb, 0xFF, (size_t)display_mgr::width() * display_mgr::height() / 2);
   drawDottedGrid();
+  templates::drawForm(currentType);
   ui::drawAll();
 }
 
@@ -115,6 +120,17 @@ static void doUndo() {
   } else {
     Serial.println("[ui] Undo (nothing to undo)");
   }
+}
+
+// Start a fresh note on the next template (cycles Note -> Task -> Event -> List
+// -> Idea -> Note). The current note is discarded (notes are meant to be sent
+// to the homelab, not stored on the device).
+static void doNew() {
+  currentType = templates::next(currentType);
+  Serial.printf("[ui] New note (template: %s)\n", templates::name(currentType));
+  undo_stack::clear();
+  strokes::clear();
+  drawChrome();
 }
 
 // Touch state — must persist across loop() calls so we can connect each new
@@ -168,7 +184,9 @@ void setup() {
 static void dumpStrokesJson() {
   String json;
   json.reserve(4096);
-  json += "{\"device\":\"t5-notepad\",\"page\":1,\"strokes\":[";
+  json += "{\"device\":\"t5-notepad\",\"type\":\"";
+  json += templates::name(currentType);
+  json += "\",\"strokes\":[";
   int n = strokes::count();
   for (int s = 0; s < n; s++) {
     int len = 0;
@@ -219,6 +237,7 @@ void loop() {
       const char* region =
           (btn == ui::BTN_CLEAR) ? "Clear" :
           (btn == ui::BTN_UNDO)  ? "Undo"  :
+          (btn == ui::BTN_NEW)   ? "New"   :
           (x >= drawAreaLeft())  ? "draw"  : "margin";
       Serial.printf("[touch] down (%d,%d) -> %s [undo avail: %d]\n",
                     x, y, region, undo_stack::available());
@@ -233,6 +252,12 @@ void loop() {
         // Undo removes the last stroke (restores the bitmap snapshot and pops
         // the captured stroke), then refreshes.
         doUndo();
+        hasLast = true;
+        drawing = false;
+      } else if (btn == ui::BTN_NEW) {
+        // Cycle to the next template and start a fresh note.
+        doNew();
+        display_mgr::requestClearRedraw();
         hasLast = true;
         drawing = false;
       } else if (x >= drawAreaLeft()) {

@@ -6,7 +6,7 @@
 // handle its id in main. Drawing/hit-testing are generic over the list.
 namespace ui {
   // hitTest() returns one of these, or BTN_NONE.
-  enum ButtonId { BTN_NONE = -1, BTN_CLEAR = 0, BTN_UNDO = 1 };
+  enum ButtonId { BTN_NONE = -1, BTN_CLEAR = 0, BTN_UNDO = 1, BTN_NEW = 2 };
 
   // Build the button list from the layout constants in config.h. Call once.
   void init();

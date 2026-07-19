@@ -46,9 +46,18 @@ namespace {
     thickLine(fb, left,  midY, left + head, midY + head);  // lower barb
   }
 
+  // "New": a plus sign.
+  void drawNewIcon(uint8_t* fb, int bx, int by, int s) {
+    int midX = bx + s / 2, midY = by + s / 2;
+    int arm = s / 4;
+    thickLine(fb, midX - arm, midY, midX + arm, midY);
+    thickLine(fb, midX, midY - arm, midX, midY + arm);
+  }
+
   void drawIcon(uint8_t* fb, int id, int bx, int by, int s) {
     if (id == ui::BTN_CLEAR)      drawClearIcon(fb, bx, by, s);
     else if (id == ui::BTN_UNDO)  drawUndoIcon(fb, bx, by, s);
+    else if (id == ui::BTN_NEW)   drawNewIcon(fb, bx, by, s);
   }
 }
 
@@ -58,6 +67,7 @@ void init() {
   buttonCount = 0;
   addButton(BTN_CLEAR, config::BUTTON_GAP);
   addButton(BTN_UNDO,  config::BUTTON_GAP + config::BUTTON_SIZE + config::BUTTON_GAP);
+  addButton(BTN_NEW,   config::BUTTON_GAP + 2 * (config::BUTTON_SIZE + config::BUTTON_GAP));
 }
 
 void drawAll() {
